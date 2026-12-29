@@ -99,7 +99,9 @@ io.on("connection", (socket) => {
   });
   on("start", () => { const s = seat(); s.room.start(s.playerId); });
   on("reset", () => { const s = seat(); s.room.reset(s.playerId); });
-  on("submit", ({ answer, guess }) => { const s = seat(); s.room.submit(s.playerId, answer, guess); });
+  on("submit", ({ answer, guess, double }) => { const s = seat(); s.room.submit(s.playerId, answer, guess, double); });
+  on("suggest", ({ text }) => { const s = seat(); s.room.suggest(s.playerId, text); });
+  on("approve", ({ id, approved }) => { const s = seat(); s.room.approve(s.playerId, id, approved); });
 
   socket.on("disconnect", () => leave(socket));
 });

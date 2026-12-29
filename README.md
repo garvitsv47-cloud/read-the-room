@@ -2,7 +2,7 @@
 
 A phone-browser party game for colleagues. Answer a light yes/no question, then guess how many people at your table said yes.
 
-**Play:** https://read-the-room-1.onrender.com/ (free hosting, so the first visit after a quiet spell can take about a minute)
+**Play:** PASTE-YOUR-LIVE-LINK (free hosting, so the first visit after a quiet spell can take about a minute)
 
 ## How to play
 

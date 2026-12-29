@@ -28,6 +28,7 @@ async function bot(i: number) {
       setTimeout(() => ask(s, "submit", {
         answer: Math.random() < 0.5,
         guess: Math.floor(Math.random() * (v.tableSize + 1)),
+        double: !v.doubleUsed && Math.random() < 0.2,
       }).catch(() => errors++), Math.random() * 500);
     }
     if (v.phase === "finished" && !finished) {

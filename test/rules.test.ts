@@ -48,3 +48,34 @@ test("starting the game notifies players", () => {
   assert.ok(updates > 0);
   room.destroy();
 });
+
+function threePlayers() {
+  const room = new Room("FEAT", { question: 1000, reveal: 1000, stageEnd: 1000 }, () => {});
+  const [a, b, c] = ["A", "B", "C"].map((n) => room.join(n));
+  return { room, a, b, c };
+}
+
+test("only the host approves questions, and approved ones are asked first", () => {
+  const { room, a, b } = threePlayers();
+  room.suggest(b.id, "Would you wear pyjamas to work");
+  assert.equal(room.view(b.id).suggestions.length, 0);
+  const [s] = room.view(a.id).suggestions;
+  assert.throws(() => room.approve(b.id, s.id, true));
+  room.approve(a.id, s.id, true);
+  room.start(a.id);
+  assert.equal(room.view(a.id).question, "Would you wear pyjamas to work?");
+  room.destroy();
+});
+
+test("double down pays 200 or costs 30, and the report counts answers", () => {
+  const { room, a, b, c } = threePlayers();
+  room.start(a.id);
+  room.submit(a.id, true, 2, true);
+  room.submit(b.id, true, 0, true);
+  room.submit(c.id, false, 2);
+  assert.equal(room.view(a.id).you.gained, 200);
+  assert.equal(room.view(b.id).you.gained, -30);
+  assert.equal(room.view(c.id).you.gained, 100);
+  assert.equal(room.view(a.id).doubleUsed, true);
+  room.destroy();
+});

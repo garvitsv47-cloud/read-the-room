@@ -126,6 +126,7 @@ function Game({ v, send }: { v: View; send: Send }) {
           <h1>{v.winner} wins!</h1>
         </div>
         {v.you.seated && <Board v={v} />}
+        <Report v={v} />
         {v.you.isHost ? <button className="primary" onClick={() => send("reset")}>Play again</button>
           : <p className="muted">Waiting for the host to restart.</p>}
       </>
@@ -142,7 +143,7 @@ function Game({ v, send }: { v: View; send: Send }) {
     const answered = v.result?.answered ?? 0;
     return (
       <>
-        {v.you.gained === 100 && <Confetti />}
+        {v.you.pick?.guess === yes && <Confetti />}
         {header}
         <Timer v={v} />
         <div className="card pop">
@@ -150,9 +151,9 @@ function Game({ v, send }: { v: View; send: Send }) {
           <p className="huge">{yes}<small> of {answered}</small></p>
           <p>said yes</p>
           <div className="meter"><i style={{ width: `${answered ? (yes / answered) * 100 : 0}%` }} /></div>
-          <p className={v.you.gained ? "verdict good" : "verdict"}>
+          <p className={v.you.gained > 0 ? "verdict good" : "verdict"}>
             {!v.you.pick ? "You missed this one 😴"
-              : `${v.you.gained === 100 ? "🎯 Spot on!" : v.you.gained ? "So close! 🔥" : "Plot twist! 😅"} You guessed ${v.you.pick.guess}: +${v.you.gained}`}
+              : `${v.you.pick.guess === yes ? "🎯 Spot on!" : v.you.gained > 0 ? "So close! 🔥" : "Plot twist! 😅"}${v.you.pick.double ? " ⚡ Double Down." : ""} You guessed ${v.you.pick.guess}: ${v.you.gained > 0 ? "+" : ""}${v.you.gained}`}
           </p>
         </div>
         <Board v={v} />
@@ -165,6 +166,7 @@ function Game({ v, send }: { v: View; send: Send }) {
 function Question({ v, send }: { v: View; send: Send }) {
   const [answer, setAnswer] = useState<boolean | null>(null);
   const [guess, setGuess] = useState<number | null>(null);
+  const [double, setDouble] = useState(false);
   if (v.you.locked) {
     return (
       <div className="card pop">
@@ -197,8 +199,11 @@ function Question({ v, send }: { v: View; send: Send }) {
           ))}
         </div>
       </section>
+      <button className="double" aria-pressed={double} disabled={v.doubleUsed} onClick={() => setDouble(!double)}>
+        {v.doubleUsed ? "⚡ Double Down used" : <>⚡ Double Down{double ? " is ON" : ""}<small>Exact: 200 points. Otherwise: −30. One use.</small></>}
+      </button>
       <div className="dock">
-        <button className="primary" disabled={answer === null || guess === null} onClick={() => send("submit", { answer, guess })}>
+        <button className="primary" disabled={answer === null || guess === null} onClick={() => send("submit", { answer, guess, double })}>
           {answer === null ? "Pick yes or no" : guess === null ? "Now pick a number" : "Lock it in"}
         </button>
       </div>
@@ -223,6 +228,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       </div>
       <h3>{v.total} {v.total === 1 ? "player" : "players"} in</h3>
       <ul className="chips">{v.board.map((p) => <li key={p.id} className="pop"><Avatar name={p.name} />{p.name}</li>)}</ul>
+      <Suggest v={v} send={send} />
       <div className="dock">
         {v.you.isHost
           ? <button className="primary" disabled={v.total < 3} onClick={() => send("start")}>
@@ -231,6 +237,58 @@ function Lobby({ v, send }: { v: View; send: Send }) {
           : <p className="muted">Waiting for the host to start…</p>}
       </div>
     </>
+  );
+}
+
+function Suggest({ v, send }: { v: View; send: Send }) {
+  const [text, setText] = useState("");
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    send("suggest", { text });
+  };
+  return (
+    <section className="card">
+      <h3>✍️ Add your own question</h3>
+      <form onSubmit={submit}>
+        <input value={text} minLength={8} maxLength={90} required aria-label="Your yes or no question"
+          placeholder="Would you…? Do you…?" onChange={(e) => setText(e.target.value)} />
+        <button className="ghost">{v.mySuggestion ? "Replace my question" : "Send to host"}</button>
+      </form>
+      {v.mySuggestion && <p className="muted small">Sent: {v.mySuggestion}</p>}
+      {v.you.isHost && v.suggestions.length > 0 && (
+        <ul className="review">
+          {v.suggestions.map((s) => (
+            <li key={s.id}>
+              <span>{s.text}</span>
+              <button aria-pressed={s.approved} onClick={() => send("approve", { id: s.id, approved: !s.approved })}>
+                {s.approved ? "Added ✓" : "Add"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="muted small">{v.suggestionCount} sent, {v.approvedCount} added by the host.</p>
+    </section>
+  );
+}
+
+function Report({ v }: { v: View }) {
+  if (!v.report?.divisive) return null;
+  const { divisive, agreed, all } = v.report;
+  return (
+    <section className="card">
+      <h2>📊 Room report</h2>
+      <p className="muted">Split the room most</p>
+      <p><b>{divisive.question}</b><br />{divisive.percent}% said yes</p>
+      {agreed && <>
+        <p className="muted">Everyone most agreed</p>
+        <p><b>{agreed.question}</b><br />{agreed.percent}% said yes</p>
+      </>}
+      <details>
+        <summary>All questions</summary>
+        {all.map((r) => <p key={r.question} className="small">{r.question} <b>{r.percent}% yes</b></p>)}
+      </details>
+    </section>
   );
 }
 
